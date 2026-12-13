@@ -1,6 +1,6 @@
-import platformdirs
 import os
 import platform
+import sys
 
 from pathlib import Path
 
@@ -16,13 +16,31 @@ try:
 except ImportError:
     RANDO_ROOT_PATH = Path(os.path.dirname(os.path.realpath(__file__)))
 
-if platform.system() == "Darwin":
-    userdata_path = platformdirs.user_data_dir(
-        "Skyward Sword HD Randomizer", "SSHD Rando"
-    )
+if env_userdata := os.environ.get("SSHD_USERDATA_DIR"):
+    userdata_path = env_userdata
+    if not os.path.exists(userdata_path):
+        os.makedirs(userdata_path, exist_ok=True)
+elif sys.platform == "horizon":
+    userdata_path = "sdmc:/switch/sshd-rando"
+    if not os.path.exists(userdata_path):
+        os.makedirs(userdata_path, exist_ok=True)
+elif platform.system() == "Darwin":
+    try:
+        import platformdirs
+
+        userdata_path = platformdirs.user_data_dir(
+            "Skyward Sword HD Randomizer", "SSHD Rando"
+        )
+    except ModuleNotFoundError:
+        userdata_path = str(
+            Path.home()
+            / "Library"
+            / "Application Support"
+            / "Skyward Sword HD Randomizer"
+        )
 
     if not os.path.exists(userdata_path):
-        os.mkdir(userdata_path)
+        os.makedirs(userdata_path, exist_ok=True)
 
     print(
         f"You are running from source on macOS. Currently, macOS builds cannot reliably access data from the local directory, so, to keep things consistent, your data, such as all default paths and config, can be found at {userdata_path}"

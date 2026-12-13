@@ -1,4 +1,3 @@
-from gui.guithreads import ThreadCancelled
 from util.arguments import get_program_args
 import logging
 
@@ -15,8 +14,21 @@ def get_progress_value_from_range(
     return int(end_value - (progress_made_ratio * range_size))
 
 
+_use_gui_progress = False
 if not args.nogui:
-    from gui.guithreads import RandomizationThread, VerificationThread
+    try:
+        from gui.guithreads import (
+            RandomizationThread,
+            ThreadCancelled,
+            VerificationThread,
+        )
+
+        _use_gui_progress = True
+    except ModuleNotFoundError:
+        _use_gui_progress = False
+
+
+if _use_gui_progress:
 
     def update_progress_value(value: int):
         if RandomizationThread.cancelled:

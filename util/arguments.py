@@ -26,10 +26,37 @@ def get_program_args():
         help="Skip generating patch files.",
     )
 
+    parser.add_argument(
+        "--config",
+        type=str,
+        default=None,
+        help="Path to config.yaml to use instead of the default config path.",
+    )
+
+    parser.add_argument(
+        "--output",
+        type=str,
+        default=None,
+        help="Override the randomizer output directory.",
+    )
+
+    parser.add_argument(
+        "--minimal-extract",
+        action="store_true",
+        help="Only verify the game extract files needed for the configured language.",
+    )
+
+    parser.add_argument(
+        "--export-tracker",
+        type=str,
+        default=None,
+        help="Path to write tracker_seed.json (defaults to <output_dir>/tracker_seed.json).",
+    )
+
     # parser.print_help()
     import sys
 
-    if "pytest" in sys.modules:
+    if "pytest" in sys.modules or "unittest" in sys.modules:
         args, _unknown = parser.parse_known_args()
     else:
         args = parser.parse_args()

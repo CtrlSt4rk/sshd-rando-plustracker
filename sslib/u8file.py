@@ -12,7 +12,6 @@ from .fs_helpers import (
 )
 from typing import List, Optional
 import struct
-import nlzss11
 
 MAGIC_HEADER = b"U\xaa8-"
 
@@ -408,6 +407,8 @@ class U8File:
         data = path.read_bytes()
 
         if data[0] == 0x11:
+            import nlzss11
+
             data = nlzss11.decompress(data)
 
         return U8File.parse_u8(BytesIO(data))
@@ -417,5 +418,7 @@ class U8File:
         return U8File.parse_u8(BytesIO(data))
 
     def build_and_compress_U8(self):
+        import nlzss11
+
         data = self.build_U8()
         return nlzss11.compress(data)
