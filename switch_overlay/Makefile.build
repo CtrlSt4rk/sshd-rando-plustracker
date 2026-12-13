@@ -1,0 +1,20 @@
+# Minimal sub-makefile invoked inside $(BUILD)
+.SUFFIXES:
+
+ifeq ($(strip $(DEVKITPRO)),)
+$(error "Please set DEVKITPRO in your environment.")
+endif
+
+include $(DEVKITPRO)/libnx/switch_rules
+
+DEPENDS := $(OFILES:.o=.d)
+
+$(OUTPUT).ovl: $(OUTPUT).elf
+	@elf2nro $< $@
+	@printf 'ULTR' >> $@
+	@echo built ... $(notdir $@)
+
+$(OUTPUT).elf: $(OFILES)
+	$(LD) $(LDFLAGS) $(OFILES) $(LIBPATHS) $(LIBS) -o $@
+
+-include $(DEPENDS)

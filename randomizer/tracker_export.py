@@ -24,6 +24,7 @@ MAIN_SYMBOLS_V101 = {
     "sceneflag_mgr": 0x1831EF8,
     "dungeonflag_mgr": 0x1832120,
     "current_stage_name": 0x2BFD8D8,
+    "storyflag_definitions": 0x164DBD0,
     "save_fa_offset": 0x10,
     "save_fa_storyflags_offset": 0x08E4,
     "save_fa_itemflags_offset": 0x09E4,
