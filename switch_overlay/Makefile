@@ -28,7 +28,7 @@ CXXFLAGS        := $(CFLAGS) -std=c++23 -fno-exceptions -fno-rtti -fno-unwind-ta
 ASFLAGS         := -g $(ARCH)
 LDFLAGS         := -specs=$(DEVKITPRO)/libnx/switch.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map) -Wl,--gc-sections -Wl,--as-needed
 
-LIBS            := -lcurl -lz -lminizip -lmbedtls -lmbedx509 -lmbedcrypto -lnx
+LIBS            := -lcurl -lz -lmbedtls -lmbedx509 -lmbedcrypto -lnx
 
 export OUTPUT    := $(TOPDIR)/$(TARGET)
 export TOPDIR

@@ -7,6 +7,9 @@ endif
 
 include $(DEVKITPRO)/libnx/switch_rules
 
+override CFLAGS   += $(INCLUDE)
+override CXXFLAGS += $(INCLUDE)
+
 DEPENDS := $(OFILES:.o=.d)
 
 $(OUTPUT).ovl: $(OUTPUT).elf
