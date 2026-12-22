@@ -11,8 +11,10 @@ namespace sshd {
 
 namespace {
 
+#ifdef __SWITCH__
 constexpr size_t kMaxStoryflagDefs = 1200;
 constexpr size_t kMaxItemflagDefs = 600;
+#endif
 
 uint32_t read_flag_with_def(const uint16_t *words,
                             size_t word_count,
@@ -98,7 +100,7 @@ RamSnapshotState decode_ram_buffers(const TrackerModel &model, const RawRamBuffe
                 }
             }
             // Note: tuple items like Goddess Harp / Scrapper / SoT set multiple storyflags for 1 item
-            if (item.name == "Goddess Harp" || item.name == "Stone of Trials" || item.name == "Scrapper") {
+            if (item.name == "Goddess's Harp" || item.name == "Stone of Trials" || item.name == "Scrapper") {
                 if (sf_count > 0) count = std::max(count, 1);
             } else {
                 count = std::max(count, sf_count);

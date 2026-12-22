@@ -70,7 +70,7 @@ int main(int argc, char **argv) {
     raw.valid = true;
     raw.current_stage = "F000";
     raw.storyflag_defs.assign(1000, sshd::FlagDefinition{0, 0});
-    // Goddess Harp = storyflag 9 -> word 1, bit 2
+    // Goddess's Harp = storyflag 9 -> word 1, bit 2
     raw.storyflag_defs[9] = make_def(1, 2, 1);
     raw.storyflags[1] |= (1u << 2);
     // Group of Tadtones = storyflag counter 953 -> word 0x53, shift 0, width 7
@@ -102,7 +102,7 @@ int main(int argc, char **argv) {
 
     sshd::RamSnapshotState snap = sshd::decode_ram_buffers(model2, raw);
     assert(snap.connected);
-    assert(snap.item_counts["Goddess Harp"] == 1);
+    assert(snap.item_counts["Goddess's Harp"] == 1);
     assert(snap.item_counts["Group of Tadtones"] == 12);
     assert(snap.item_counts["Skyview Temple Map"] == 1);
     assert(snap.item_counts["Skyview Temple Boss Key"] == 1);
@@ -110,7 +110,7 @@ int main(int argc, char **argv) {
     assert(snap.checked_location_ids[custom_loc->id]);
 
     model2.apply_ram_snapshot(snap);
-    assert(model2.get_item_count("Goddess Harp") == 1);
+    assert(model2.get_item_count("Goddess's Harp") == 1);
     assert(model2.get_item_count("Group of Tadtones") == 12);
     assert(model2.get_item_count("Skyview Temple Small Key") == 2);
     assert(model2.is_location_checked(custom_loc->id));

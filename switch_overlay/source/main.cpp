@@ -329,7 +329,7 @@ private:
             return item.counter.max_count;
         }
         int sz = static_cast<int>(std::max(item.storyflags.size(), item.itemflags.size()));
-        if (item.name == "Goddess Harp" || item.name == "Stone of Trials" ||
+        if (item.name == "Goddess's Harp" || item.name == "Stone of Trials" ||
             item.name == "Scrapper" || item.name == "Life Tree Seedling") {
             return 1;
         }

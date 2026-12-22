@@ -215,10 +215,7 @@ def build_tracker_bundle(worlds: list[World]) -> dict:
             "name": loc.name,
             "areas": loc_areas,
             "types": list(loc.types),
-            "excluded": bool(
-                loc.name in world.setting_map.excluded_locations
-                or loc.is_gui_excluded_location
-            ),
+            "excluded": bool(loc.name in world.setting_map.excluded_locations),
             "progression": bool(loc.progression),
             "requirement": serialize_requirement(loc.computed_requirement),
             "requirement_text": print_req(loc.computed_requirement),

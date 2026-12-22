@@ -1,0 +1,144 @@
+name: Build Switch Overlay & App
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "switch_overlay/**"
+      - "switch_app/**"
+      - "randomizer/tracker_export.py"
+      - ".github/workflows/switch.yaml"
+  pull_request:
+    paths:
+      - "switch_overlay/**"
+      - "switch_app/**"
+      - "randomizer/tracker_export.py"
+      - ".github/workflows/switch.yaml"
+  workflow_dispatch:
+
+jobs:
+  test-overlay-logic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install minimal Python dependencies
+        run: python -m pip install PyYAML
+
+      - name: Export sample tracker_seed.json
+        run: python sshdrando.py --nogui --dryrun --export-tracker /tmp/tracker_seed.json
+
+      - name: Compile and run C++ tracker unit tests
+        run: |
+          g++ -std=c++23 -fno-exceptions -fno-rtti -Wall -Wextra -Werror \
+            -Iswitch_overlay/include \
+            switch_overlay/tests/test_tracker.cpp \
+            switch_overlay/source/json_lite.cpp \
+            switch_overlay/source/tracker_model.cpp \
+            switch_overlay/source/ram_tracker.cpp \
+            -o /tmp/test_tracker
+          /tmp/test_tracker /tmp/tracker_seed.json
+
+  test-app-core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compile and run switch_app core unit tests
+        run: |
+          g++ -std=c++23 -fno-exceptions -fno-rtti -Wall -Wextra -Werror \
+            -Iswitch_app/include \
+            switch_app/tests/test_app_core.cpp \
+            switch_app/source/app_config.cpp \
+            switch_app/source/auto_extract.cpp \
+            switch_app/source/nca_extractor.cpp \
+            switch_app/source/python_runner.cpp \
+            -o /tmp/test_app_core
+          /tmp/test_app_core
+
+      - name: Validate Switch Python bundle packager
+        run: |
+          python -m pip install PyYAML
+          bash -n switch_app/scripts/build_python_extensions.sh
+          python tests/test_switch_bundle.py -v
+
+  build-overlay:
+    runs-on: ubuntu-latest
+    container: devkitpro/devkita64:latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Switch portlibs required by libultrahand
+        run: |
+          dkp-pacman -Sy --noconfirm \
+            switch-curl \
+            switch-zlib \
+            switch-minizip \
+            switch-mbedtls
+
+      - name: Fetch libultrahand
+        run: |
+          git clone --depth 1 https://github.com/ppkantorski/libultrahand.git switch_overlay/lib/libultrahand
+
+      - name: Build sshd-tracker.ovl
+        run: |
+          make -C switch_overlay -j$(nproc)
+
+      - name: Upload sshd-tracker.ovl artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sshd-tracker-ovl
+          path: switch_overlay/sshd-tracker.ovl
+
+  build-app:
+    runs-on: ubuntu-latest
+    container: devkitpro/devkita64:latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build sshd-rando.nro
+        run: |
+          make -C switch_app -j$(nproc)
+
+      - name: Upload sshd-rando.nro artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sshd-rando-nro
+          path: switch_app/sshd-rando.nro
+
+  package-sd-bundle:
+    runs-on: ubuntu-latest
+    needs: [build-overlay, build-app]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download built Switch artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: /tmp/switch-artifacts
+
+      - name: Stage Switch SD bundle and attach binaries
+        run: |
+          python switch_app/scripts/prepare_switch_bundle.py --out /tmp/sd-stage
+          cp /tmp/switch-artifacts/sshd-tracker-ovl/sshd-tracker.ovl /tmp/sd-stage/switch/.overlays/sshd-tracker.ovl
+          cp /tmp/switch-artifacts/sshd-rando-nro/sshd-rando.nro /tmp/sd-stage/switch/sshd-rando/sshd-rando.nro
+          (cd /tmp/sd-stage && zip -r /tmp/sshd-rando-switch-bundle.zip switch)
+
+      - name: Upload combined SD card bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: sshd-rando-switch-bundle
+          path: /tmp/sshd-rando-switch-bundle.zip

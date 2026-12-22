@@ -56,10 +56,12 @@ public:
 
 private:
     bool dmnt_ready_ = false;
+#ifdef __SWITCH__
     uint64_t cached_main_base_ = 0;
     int64_t discovered_flagdefs_offset_ = -1;
     std::vector<FlagDefinition> cached_storyflag_defs_;
     std::vector<FlagDefinition> cached_itemflag_defs_;
+#endif
     std::string status_ = "Not initialized";
 
     bool ensure_flag_definitions(const SymbolsV101 &sym, uint64_t main_base);

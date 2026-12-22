@@ -47,20 +47,58 @@ This document tracks the architectural plan and implemented changes for running 
 
 ---
 
-## Milestone 2 — Ultrahand Overlay Tracker & Switch CI (`Planned`)
+## Milestone 2 — Ultrahand Overlay Tracker & Switch CI (`Completed`)
 
-- Scaffold `switch_overlay/` (`libultrahand` C++ `.ovl` project + `Makefile`).
-- Implement `tracker_seed.json` loader and C++ `Requirement` AST evaluator.
-- Implement `dmnt:cht` IPC reader for `FILE_MGR.FA` + live `FlagSpace` buffers (`STORYFLAG_MGR`, `ITEMFLAG_MGR`, `SCENEFLAG_MGR`, `DUNGEONFLAG_MGR`) with manual toggle fallback.
-- Add overlay UI views: Areas, Checks (in-logic / out-of-logic / checked), Inventory, Required Dungeons, and Entrances.
-- Add `.github/workflows/switch.yaml` using `devkitpro/devkita64` to build `sshd-tracker.ovl`.
+### Changes Implemented
+
+1. **Zero-Exception C++23 Tracker Core (`switch_overlay/`)**
+   - `switch_overlay/include/json_lite.hpp`, `switch_overlay/source/json_lite.cpp`: Self-contained zero-exception JSON parser compatible with `-fno-exceptions -fno-rtti` (avoids symbol collisions with `libultrahand`'s bundled `cJSON`).
+   - `switch_overlay/include/tracker_model.hpp`, `switch_overlay/source/tracker_model.cpp`: Loads `tracker_seed.json`, evaluates pre-flattened `Requirement` ASTs (`AND`, `OR`, `ITEM`, `WALLET_CAPACITY`, `GRATITUDE_CRYSTALS`, `TRACKER_NOTE`), computes per-area `(in_logic / unchecked / total)` counts, and persists manual toggles to `sdmc:/switch/sshd-rando/tracker_state.txt`.
+   - `switch_overlay/include/ram_tracker.hpp`, `switch_overlay/source/ram_tracker.cpp`: Decodes `FILE_MGR.FA` + live uncommitted `FlagSpace` arrays (`STORYFLAG_MGR`, `ITEMFLAG_MGR`, `SCENEFLAG_MGR`) using SSHD v1.0.1 `FlagDefinition` tables (probing `STORYFLAG_MGR` for `storyflag_definitions` at `main + 0x164DBD0` to auto-discover `ITEMFLAG_MGR`'s table offset), dungeonflags (Map/Boss Key/total Small Keys), and custom-flag locations.
+
+2. **Atmosphère `dmnt:cht` IPC Client**
+   - `switch_overlay/include/dmntcht.h`, `switch_overlay/source/dmntcht.c`: Implements `dmntchtHasCheatProcess` (`65000`), `dmntchtGetCheatProcessMetadata` (`65002`), `dmntchtForceOpenCheatProcess` (`65003`), and `dmntchtReadCheatProcessMemory` (`65102`).
+
+3. **`libultrahand` Overlay UI & Build System**
+   - `switch_overlay/source/main.cpp`: Controller-first overlay (`MainMenuGui`, `AreasGui`, `LocationsGui`, `LocationDetailGui`, `InventoryGui`, `InfoListGui` for required dungeons and shuffled entrances). Polls `dmnt:cht` only while visible (~30-frame interval) with manual toggle fallback.
+   - `switch_overlay/Makefile`, `switch_overlay/Makefile.build`: Standard `libnx` + `libultrahand` (`ultrahand.mk`) build appending the mandatory `ULTR` footer to produce `sshd-tracker.ovl`.
+
+4. **Bug Fixes Found by Host C++ Verification**
+   - `randomizer/tracker_export.py`: Fixed `excluded` flag to check only `loc.name in world.setting_map.excluded_locations` (removed `loc.is_gui_excluded_location`, which erroneously hid most progression checks) and added `storyflag_definitions: 0x164DBD0` to `MAIN_SYMBOLS_V101`.
+   - `switch_overlay/source/ram_tracker.cpp`, `switch_overlay/source/main.cpp`: Fixed `"Goddess Harp"` -> `"Goddess's Harp"` to match `constants/itemnames.py`.
+   - `switch_overlay/include/ram_tracker.hpp`, `switch_overlay/source/ram_tracker.cpp`: Guarded Switch-only fields/constants with `#ifdef __SWITCH__` so `-Wall -Wextra -Werror` builds cleanly on both host and Switch.
+
+5. **Tests & GitHub Actions CI**
+   - `switch_overlay/tests/test_tracker.cpp`: Host C++23 unit tests parsing a real exported `tracker_seed.json`, verifying area/logic counts, wallet & crystal math, manual persistence, and `decode_ram_buffers()` for storyflags, live `FlagSpace` overrides, dungeonflags, small keys, and custom sceneflags.
+   - `.github/workflows/switch.yaml`: Runs `test-overlay-logic` (exports `tracker_seed.json` and runs `test_tracker`) and `build-overlay` (builds `sshd-tracker.ovl` in `devkitpro/devkita64:latest` with `ppkantorski/libultrahand`).
 
 ---
 
-## Milestone 3 — Switch `.nro` Generator, Auto-Extractor, & Patcher (`Planned`)
+## Milestone 3 — Switch `.nro` Generator, Auto-Extractor, & Patcher (`Scaffolded & Core Verified`)
 
-- Scaffold `switch_app/` embedding `switch-libpython` + `PyYAML` + `lz4` + `nlzss11`.
-- Implement one-time **Auto-Extract** from installed Skyward Sword HD (`01002DA013484000`) base + v1.0.1 update NCAs using `libnx` (`ncm`/`fs`) + `sdmc:/switch/prod.keys` into minimal `sshd_extract/`.
-- Build controller-friendly Switch UI for presets, settings, seed entry, and progress display.
-- Write LayeredFS output to `sdmc:/atmosphere/contents/01002DA013484000/` and `tracker_seed.json` for the overlay.
-- Extend `.github/workflows/switch.yaml` to build `sshd-rando.nro`.
+### Changes Implemented
+
+1. **Switch `.nro` Project & Build System (`switch_app/`)**
+   - `switch_app/Makefile`, `switch_app/Makefile.build`: `libnx` `.nro` build with optional `WITH_SWITCH_PYTHON=1` flag for linking `switch-libpython` (`-lpython3.12 -lm -lz -lnx`).
+
+2. **Config, Preset, & Minimal Extract Manager**
+   - `switch_app/include/app_config.hpp`, `switch_app/source/app_config.cpp`: Manages `sdmc:/switch/sshd-rando/` paths, discovers YAML presets, reads/updates `seed`, `language`, and `generate_spoiler_log` in `config.yaml`, generates random seeds, and checks minimal `sshd_extract` completeness for the selected language.
+
+3. **Auto-Extract Prerequisites, Filter, & `ncm` Scanner**
+   - `switch_app/include/auto_extract.hpp`, `switch_app/source/auto_extract.cpp`: Implements `is_extract_file_needed()` (minimal `exefs/{main, subsdk1, sdk}`, `Layout/`, `ObjectPack.arc.LZ`, `Stage/`, and chosen language event arcs), Lockpick_RCM `prod.keys` parser (`parse_prod_keys` / `load_prod_keys_file`), and Switch `ncm` scanner checking SD/eMMC for base (`01002DA013484000`) and v1.0.1 update (`01002DA013484800`).
+   - *Follow-up integration:* Link an NCA/BKTR/RomFS decryption backend (e.g., from `nxdumptool`, GPLv3) at the marked hook point in `run_auto_extract()`.
+
+4. **Embedded Python Runner & Controller UI**
+   - `switch_app/include/python_runner.hpp`, `switch_app/source/python_runner.cpp`: Builds the headless CLI invocation (`sshdrando.py --nogui --minimal-extract --config ... --output sdmc:/atmosphere/contents/01002DA013484000 --export-tracker sdmc:/switch/sshd-rando/tracker_seed.json`) and invokes embedded CPython when built with `WITH_SWITCH_PYTHON=1`.
+   - `switch_app/source/main.cpp`: Controller-friendly `libnx` console UI with Applet vs. Title Override (`appletGetAppletType()`) warning, preset selector, random seed generator, spoiler toggle, language switcher, Auto-Extract trigger, and Generate & Patch trigger.
+   - *Follow-up integration:* Build `switch-libpython` + cross-compiled `PyYAML`, `lz4`, and `nlzss11` portlibs in CI and enable `WITH_SWITCH_PYTHON=1`.
+
+5. **SD Card Bundle Packager & Embedded Python Build Script**
+   - `switch_app/scripts/prepare_switch_bundle.py`: Stages only the minimal headless Python runtime files (`sshdrando.py`, `filepathconstants.py`, `constants/`, `data/`, `logic/`, `patches/`, `randomizer/`, `sslib/`, `util/`, `gui/dialogs/dialog_header.py`, `asm/*/diffs/`, required `assets/`) into `switch/sshd-rando/app/` and creates expected SD folders + zip archive.
+   - `switch_app/scripts/build_python_extensions.sh`: Automates fetching/building `nx-python/switch-libpython` and staging pure-Python `PyYAML` inside `devkitpro/devkita64:latest` (with instructions for static `lz4` / `nlzss11` extensions).
+   - `switch_app/include/nca_extractor.hpp`, `switch_app/source/nca_extractor.cpp`: Typed `NcaExtractCallbacks` / `extract_sshd_minimal_with_backend()` adapter wired into `run_auto_extract()` (gated behind `WITH_NXDT=1`) plus `filter_extract_candidates()` helper.
+
+6. **Tests & GitHub Actions CI**
+   - `switch_app/tests/test_app_core.cpp`: Host C++23 unit tests covering `is_extract_file_needed`, `parse_prod_keys`, `AppConfig` read/write & preset discovery, `has_minimal_extract`, `build_runner_argv`, `filter_extract_candidates`, and backend status.
+   - `tests/test_switch_bundle.py`: Verifies `prepare_switch_bundle.py` excludes bloat and executes `sshdrando.py --nogui --dryrun --export-tracker` directly from the isolated staged SD bundle.
+   - `.github/workflows/switch.yaml`: Runs `test-overlay-logic`, `test-app-core` (including `bash -n` and `test_switch_bundle.py`), `build-overlay` (`sshd-tracker.ovl`), `build-app` (`sshd-rando.nro`), and `package-sd-bundle` (`sshd-rando-switch-bundle.zip`).
