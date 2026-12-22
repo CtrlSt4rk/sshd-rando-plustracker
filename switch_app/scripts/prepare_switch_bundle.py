@@ -27,9 +27,7 @@ COPY_DIRS = (
 )
 
 # Minimal subset of gui/ needed by headless progress hooks
-GUI_FILES = (
-    "gui/dialogs/dialog_header.py",
-)
+GUI_FILES = ("gui/dialogs/dialog_header.py",)
 
 # Minimal assets needed for patching (skip tracker PNGs / fonts)
 ASSET_FILES = (
@@ -38,9 +36,7 @@ ASSET_FILES = (
     "assets/th_rogo_03.tpl",
     "assets/th_rogo_04.tpl",
 )
-ASSET_DIRS = (
-    "assets/tablets",
-)
+ASSET_DIRS = ("assets/tablets",)
 
 # Pre-assembled ASM/Rust binary diffs (no devkitA64/cargo needed on Switch)
 ASM_DIFF_DIRS = (

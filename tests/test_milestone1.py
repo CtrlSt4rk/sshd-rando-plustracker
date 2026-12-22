@@ -10,7 +10,11 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 
 import filepathconstants
 from constants.verificationconstants import BASE_VER_FILE_HASHES, IMPORTANT_FILE_HASHS
-from logic.config import create_default_config, load_config_from_file, write_config_to_file
+from logic.config import (
+    create_default_config,
+    load_config_from_file,
+    write_config_to_file,
+)
 from logic.generate import generate
 from randomizer.tracker_export import build_tracker_bundle, export_tracker_bundle
 from randomizer.verify_extract import (
@@ -56,7 +60,9 @@ class TestMilestone1(unittest.TestCase):
                 mock.patch("randomizer.verify_extract.SSHD_EXTRACT_PATH", extract_root),
                 mock.patch("randomizer.verify_extract.EXEFS_EXTRACT_PATH", exefs_dir),
                 mock.patch("randomizer.verify_extract.ROMFS_EXTRACT_PATH", romfs_dir),
-                mock.patch("randomizer.verify_extract.IMPORTANT_FILE_HASHS", fake_hashes),
+                mock.patch(
+                    "randomizer.verify_extract.IMPORTANT_FILE_HASHS", fake_hashes
+                ),
             ):
                 verify_extract(minimal=True, language_id="en_US")
 
@@ -82,7 +88,9 @@ class TestMilestone1(unittest.TestCase):
             cfg.generate_spoiler_log = False
             write_config_to_file(cfg_path, cfg, write_preferences=False)
 
-            with mock.patch.object(filepathconstants, "SPOILER_LOGS_PATH", tmp_path / "logs"):
+            with mock.patch.object(
+                filepathconstants, "SPOILER_LOGS_PATH", tmp_path / "logs"
+            ):
                 worlds = generate(cfg_path)
 
             bundle = build_tracker_bundle(worlds)

@@ -187,9 +187,11 @@ def build_tracker_bundle(worlds: list[World]) -> dict:
     items = [
         _build_item_entry(
             item_name,
-            world.starting_item_pool.get(world.get_item(item_name), 0)
-            if item_name in world.item_table
-            else 0,
+            (
+                world.starting_item_pool.get(world.get_item(item_name), 0)
+                if item_name in world.item_table
+                else 0
+            ),
         )
         for item_name in sorted(tracked_item_names)
     ]
@@ -250,8 +252,9 @@ def build_tracker_bundle(worlds: list[World]) -> dict:
             "required_dungeons": [
                 d.name for d in world.dungeons.values() if d.required
             ],
-            "empty_unrequired_dungeons": world.setting("empty_unrequired_dungeons")
-            == "on",
+            "empty_unrequired_dungeons": (
+                world.setting("empty_unrequired_dungeons") == "on"
+            ),
             "spoiler_included": include_spoilers,
             "symbols_v101": MAIN_SYMBOLS_V101,
         },

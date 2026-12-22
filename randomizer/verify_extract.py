@@ -69,21 +69,17 @@ def _verify_file_hash(filepath: Path, short_name: str, expected_hash: str) -> No
             short_name in BASE_VER_FILE_HASHES
             and digest == BASE_VER_FILE_HASHES[short_name]
         ):
-            raise SSHDExtractError(
-                f"""
+            raise SSHDExtractError(f"""
 '{short_name}' is from the 1.0.0 version of the game.
 Ensure your extract is from the 1.0.1 version of the game.
 Could not verify extract.
-                        """
-            )
+                        """)
 
-        raise SSHDExtractError(
-            f"""
+        raise SSHDExtractError(f"""
 Data in file '{short_name}' is incorrect.
 Expected sha256 hash of '{expected_hash}' but got '{digest}'.
 Could not verify extract.
-                    """
-        )
+                    """)
 
 
 def verify_extract(

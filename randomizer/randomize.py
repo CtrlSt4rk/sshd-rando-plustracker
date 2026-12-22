@@ -42,9 +42,7 @@ def randomize():
         Path(args.export_tracker)
         if args.export_tracker
         else (
-            None
-            if args.dryrun
-            else worlds[0].config.output_dir / "tracker_seed.json"
+            None if args.dryrun else worlds[0].config.output_dir / "tracker_seed.json"
         )
     )
     if tracker_path is not None:
