@@ -7,6 +7,7 @@ on:
 jobs:
   run-tests:
     strategy:
+      fail-fast: false
       matrix:
         include:
           - name: Windows Tests
@@ -16,7 +17,7 @@ jobs:
             os: macos-15-intel
             architecture: x64
           - name: MacOS arm64 Tests
-            os: macos-latest
+            os: macos-26
             architecture: arm64
           - name: Linux Tests
             os: ubuntu-latest

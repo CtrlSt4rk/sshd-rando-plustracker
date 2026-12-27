@@ -9,6 +9,7 @@ on:
 jobs:
   generate-logs:
     strategy:
+      fail-fast: false
       matrix:
         include:
           - name: windows
@@ -18,7 +19,7 @@ jobs:
             os: macos-15-intel
             architecture: x64
           - name: macos-arm64
-            os: macos-latest
+            os: macos-26
             architecture: arm64
           - name: linux
             os: ubuntu-latest

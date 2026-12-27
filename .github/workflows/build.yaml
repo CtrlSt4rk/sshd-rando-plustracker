@@ -30,6 +30,7 @@ on:
 jobs:
   create-builds:
     strategy:
+      fail-fast: false
       matrix:
         include:
           - name: Windows Build
@@ -43,7 +44,7 @@ jobs:
             artifact: macos
             artifact_suffix: _intel
           - name: MacOS Build arm64
-            os: macos-latest
+            os: macos-26
             architecture: arm64
             artifact: macos
             artifact_suffix: _apple_silicon
